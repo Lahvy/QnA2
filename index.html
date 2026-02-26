@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>V2Role – Dotazy z publika (MVP)</title>
+
+  <!-- Lucide icons (CDN) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- QR code generator (lightweight, CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+  <style>
+    /* =========================================================
+       KOMERČNÍ BANKA vibe – snadno upravitelné CSS variables
+       ---------------------------------------------------------
+       TODO: Sem doplňte oficiální KB barvy (HEX) podle brand manuálu.
+       ========================================================= */
+    :root{
+      --kb-primary: #00854a;  /* TODO: KB primary */
+      --kb-accent:  #e2001a;  /* TODO: KB accent (červená) */
+      --kb-ink:     #0b0f14;
+      --kb-muted:   #5c6773;
+      --kb-bg:      #f6f8fb;
+      --kb-card:    #ffffff;
+      --kb-border:  #e6ebf2;
+      --kb-shadow:  0 10px 28px rgba(11,15,20,.10);
+      --kb-radius:  16px;
+
+      --focus: 0 0 0 3px rgba(0,133,74,.25);
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height: 100%; }
+    body{
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--kb-ink);
+      background: radial-gradient(1200px 600px at 0% 0%, rgba(0,133,74,.08), transparent 55%),
+                  radial-gradient(900px 500px at 100% 0%, rgba(226,0,26,.06), transparent 50%),
+                  var(--kb-bg);
+    }
+
+    a{ color: inherit; }
+    .container{
+      width: min(1100px, calc(100% - 32px));
+      margin: 24px auto 64px;
+    }
+
+    /* Header */
+    .topbar{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--kb-border);
+      border-radius: var(--kb-radius);
+      background: rgba(255,255,255,.75);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 18px rgba(11,15,20,.06);
+      position: sticky;
+      top: 12px;
+      z-index: 10;
+    }
+    .brand{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+    .logoMark{
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background:
+        linear-gradient(145deg, rgba(0,133,74,.18), rgba(0,133,74,.08)),
+        linear-gradient(145deg, rgba(226,0,26,.12), rgba(226,0,26,.04));
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--kb-border);
+    }
+    .brand h1{
+      font-size: 15px;
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: .2px;
+    }
+    .brand .subtitle{
+      font-size: 12px;
+      color: var(--kb-muted);
+      margin-top: 2px;
+    }
+
+    .actions{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .field{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--kb-border);
+      border-radius: 999px;
+      background: #fff;
+      min-width: 240px;
+      max-width: 420px;
+      flex: 1;
+    }
+    .field input{
+      width: 100%;
+      border: 0;
+      outline: none;
+      font-size: 14px;
+      background: transparent;
+    }
+    .btn{
+      appearance: none;
+      border: 1px solid var(--kb-border);
+      background: #fff;
+      color: var(--kb-ink);
+      padding: 10px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: transform .06s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover{ border-color: rgba(0,133,74,.35); box-shadow: 0 6px 18px rgba(0,133,74,.10); }
+    .btn:active{ transform: translateY(1px); }
+    .btn:focus{ outline: none; box-shadow: var(--focus); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(0,133,74,.92), rgba(0,133,74,.84));
+      border-color: rgba(0,133,74,.7);
+      color: #fff;
+    }
+    .btn.primary:hover{ box-shadow: 0 10px 22px rgba(0,133,74,.18); }
+    .btn.ghost{
+      background: transparent;
+      border-color: transparent;
+    }
+    .btn.ghost:hover{
+      border-color: var(--kb-border);
+      background: rgba(255,255,255,.8);
+      box-shadow: 0 6px 18px rgba(11,15,20,.06);
+    }
+
+    /* Menu (Reset hidden here) */
+    .menuWrap{ position: relative; }
+    .menu{
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      width: 220px;
+      background: #fff;
+      border: 1px solid var(--kb-border);
+      border-radius: 14px;
+      box-shadow: var(--kb-shadow);
+      padding: 8px;
+      display: none;
+      z-index: 20;
+    }
+    .menu.open{ display: block; }
+    .menu button{
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 0;
+      padding: 10px 10px;
+      background: transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--kb-ink);
+    }
+    .menu button:hover{ background: rgba(0,133,74,.07); }
+    .menu .danger{ color: var(--kb-accent); }
+    .menu .danger:hover{ background: rgba(226,0,26,.08); }
+
+    /* Layout */
+    .grid{
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 920px){
+      .grid{
+        grid-template-columns: 360px 1fr; /* QR panel left, dashboard right */
+        align-items: start;
+      }
+    }
+
+    .panel{
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--kb-border);
+      border-radius: var(--kb-radius);
+      box-shadow: 0 8px 24px rgba(11,15,20,.06);
+      overflow: hidden;
+    }
+    .panelHeader{
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--kb-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .panelHeader h2{
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: .2px;
+    }
+    .panelBody{ padding: 16px; }
+
+    /* QR block */
+    .qrBox{
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+      text-align: center;
+    }
+    #qrcode{
+      width: 260px;
+      height: 260px;
+      background: #fff;
+      border-radius: 18px;
+      border: 1px solid var(--kb-border);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 20px rgba(11,15,20,.08);
+      padding: 12px;
+    }
+    .qrHint{
+      color: var(--kb-muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .urlPill{
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--kb-ink);
+      background: rgba(0,133,74,.06);
+      border: 1px solid rgba(0,133,74,.18);
+      padding: 8px 10px;
+      border-radius: 999px;
+    }
+
+    /* Dashboard list */
+    .listMeta{
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--kb-muted);
+      font-size: 12px;
+      padding: 0 2px 10px;
+    }
+
+    .cards{
+      display: grid;
+      gap: 12px;
+    }
+    .card{
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card);
+      border-radius: 16px;
+      padding: 12px 12px 12px;
+      box-shadow: 0 6px 18px rgba(11,15,20,.05);
+      display: grid;
+      gap: 10px;
+    }
+    .cardTop{
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .qText{
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: .1px;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+    .meta{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      color: var(--kb-muted);
+      font-size: 12px;
+      align-items: center;
+    }
+    .chip{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--kb-border);
+      background: rgba(246,248,251,.65);
+    }
+
+    /* Like button */
+    .likeBtn{
+      border: 1px solid var(--kb-border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--kb-ink);
+      min-width: 92px;
+      justify-content: center;
+      transition: box-shadow .2s ease, border-color .2s ease, transform .06s ease, background .2s ease;
+      user-select: none;
+    }
+    .likeBtn:hover{
+      border-color: rgba(226,0,26,.35);
+      box-shadow: 0 8px 18px rgba(226,0,26,.10);
+    }
+    .likeBtn:active{ transform: translateY(1px); }
+    .likeBtn:focus{ outline: none; box-shadow: 0 0 0 3px rgba(226,0,26,.18); }
+    .likeBtn[disabled]{
+      cursor: not-allowed;
+      opacity: .72;
+      background: rgba(226,0,26,.04);
+      border-color: rgba(226,0,26,.18);
+    }
+    .likeCount{ font-variant-numeric: tabular-nums; }
+
+    /* Empty state */
+    .empty{
+      padding: 18px 12px;
+      border: 1px dashed rgba(92,103,115,.35);
+      border-radius: 16px;
+      text-align: center;
+      color: var(--kb-muted);
+      background: rgba(255,255,255,.55);
+    }
+
+    /* Modal */
+    .modalOverlay{
+      position: fixed;
+      inset: 0;
+      background: rgba(11,15,20,.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modalOverlay.open{ display: flex; }
+    .modal{
+      width: min(640px, 100%);
+      background: #fff;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.2);
+      box-shadow: 0 18px 60px rgba(11,15,20,.25);
+      overflow: hidden;
+    }
+    .modalHeader{
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--kb-border);
+      background: linear-gradient(180deg, rgba(0,133,74,.06), rgba(255,255,255,0));
+    }
+    .modalHeader h3{
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: .2px;
+    }
+    .modalBody{ padding: 16px; display: grid; gap: 12px; }
+    .formRow{ display: grid; gap: 6px; }
+    label{
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--kb-ink);
+      letter-spacing: .2px;
+    }
+    textarea, input[type="text"]{
+      width: 100%;
+      border: 1px solid var(--kb-border);
+      border-radius: 14px;
+      padding: 12px 12px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    textarea{ min-height: 120px; resize: vertical; }
+    textarea:focus, input[type="text"]:focus{
+      box-shadow: var(--focus);
+      border-color: rgba(0,133,74,.35);
+    }
+    .helper{
+      font-size: 12px;
+      color: var(--kb-muted);
+      margin-top: 2px;
+    }
+    .error{
+      display: none;
+      font-size: 12px;
+      color: var(--kb-accent);
+      font-weight: 700;
+    }
+    .error.show{ display: block; }
+
+    .modalFooter{
+      padding: 12px 16px;
+      border-top: 1px solid var(--kb-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: rgba(246,248,251,.6);
+    }
+
+    /* Small helpers */
+    .srOnly{
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap; border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logoMark" aria-hidden="true">
+          <i data-lucide="message-circle-question"></i>
+        </div>
+        <div>
+          <h1>V2Role – Dotazy z publika</h1>
+          <div class="subtitle">MVP (lokální uložení) · QR → otázka · lajky</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="field" title="Vyhledávání v dotazech (client-side)">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input id="searchInput" type="text" placeholder="Hledat v dotazech / jménech…" autocomplete="off" />
+        </div>
+
+        <button id="askBtn" class="btn primary" type="button">
+          <i data-lucide="plus"></i>
+          Položit dotaz
+        </button>
+
+        <div class="menuWrap">
+          <button id="menuBtn" class="btn ghost" type="button" aria-haspopup="menu" aria-expanded="false" title="Menu">
+            <i data-lucide="more-vertical"></i>
+            <span class="srOnly">Menu</span>
+          </button>
+          <div id="menu" class="menu" role="menu" aria-label="Menu">
+            <button id="copyLinkBtn" type="button" role="menuitem">
+              Zkopírovat odkaz pro dotaz
+              <i data-lucide="link"></i>
+            </button>
+            <button id="resetBtn" class="danger" type="button" role="menuitem" title="Smaže uložené dotazy i lajky na tomto zařízení">
+              Reset (smazat data)
+              <i data-lucide="trash-2"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- QR Panel -->
+      <section class="panel" aria-label="QR kód pro publikum">
+        <div class="panelHeader">
+          <h2>QR pro publikum</h2>
+          <span class="chip" title="QR vede na tuto stránku s ?ask=1">
+            <i data-lucide="qr-code" aria-hidden="true"></i>
+            Scan → dotaz
+          </span>
+        </div>
+        <div class="panelBody">
+          <div class="qrBox">
+            <div id="qrcode" aria-label="QR kód"></div>
+            <div class="qrHint">
+              Účastníci naskenují QR a otevře se jim formulář pro dotaz.<br/>
+              (Na této MVP verzi se data ukládají pouze lokálně v prohlížeči.)
+            </div>
+            <div id="askUrl" class="urlPill" title="Odkaz zakódovaný v QR"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard -->
+      <section class="panel" aria-label="Seznam dotazů">
+        <div class="panelHeader">
+          <h2>Dashboard dotazů</h2>
+          <span class="chip" title="Řazení: lajky desc, pak čas desc (novější výš)">
+            <i data-lucide="arrow-down-wide-narrow" aria-hidden="true"></i>
+            Top podle ♥
+          </span>
+        </div>
+        <div class="panelBody">
+          <div class="listMeta">
+            <div id="countLabel">—</div>
+            <div id="sortLabel">Řazení: lajky ↓, čas ↓</div>
+          </div>
+
+          <div id="cards" class="cards" aria-live="polite"></div>
+
+          <div id="emptyState" class="empty" style="display:none;">
+            <strong>Zatím žádné dotazy.</strong><br/>
+            Naskenuj QR nebo klikni na <em>„Položit dotaz“</em>.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modalHeader">
+        <h3 id="modalTitle">Položit dotaz</h3>
+        <button id="closeModalBtn" class="btn ghost" type="button" title="Zavřít">
+          <i data-lucide="x"></i>
+          <span class="srOnly">Zavřít</span>
+        </button>
+      </div>
+
+      <form id="askForm" novalidate>
+        <div class="modalBody">
+          <div class="formRow">
+            <label for="qText">Dotaz <span style="color:var(--kb-accent)">*</span></label>
+            <textarea id="qText" name="qText" placeholder="Napiš svůj dotaz…" required></textarea>
+            <div id="qError" class="error">Dotaz nesmí být prázdný.</div>
+          </div>
+
+          <div class="formRow">
+            <label for="qName">Jméno</label>
+            <input id="qName" name="qName" type="text" placeholder="anonymně" />
+            <div class="helper">Nepovinné. Když necháš prázdné, zobrazí se „anonymně“.</div>
+          </div>
+
+          <!-- Rozhodnutí: sekundární řazení podle času (desc = novější výš).
+               Důvod: v živé situaci chceš nahoře vidět nové dotazy mezi stejně olajkovanými. -->
+        </div>
+
+        <div class="modalFooter">
+          <button id="cancelBtn" class="btn" type="button">
+            <i data-lucide="corner-up-left"></i>
+            Storno
+          </button>
+          <button class="btn primary" type="submit">
+            <i data-lucide="save"></i>
+            Uložit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /******************************************************************
+     * V2Role MVP – dotazy & lajky (lokální uložení)
+     *
+     * Architektura:
+     * - UI vrstva (render + handlers)
+     * - Data layer (LocalStorageData)
+     *
+     * TODO (později): Vyměnit LocalStorageData za FirebaseData
+     * bez změn UI logiky (stejné rozhraní: list/add/like/...).
+     ******************************************************************/
+
+    // ---------- Utilities ----------
+    const $ = (sel, root = document) => root.querySelector(sel);
+
+    function safeTrim(s){ return (s ?? "").toString().trim(); }
+
+    function makeId(){
+      // Moderní prohlížeče: crypto.randomUUID; fallback: timestamp + random
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "q_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function formatDate(ts){
+      const dt = new Date(ts);
+      // Krátký formát pro dashboard
+      try{
+        return new Intl.DateTimeFormat("cs-CZ", {
+          dateStyle: "short",
+          timeStyle: "short"
+        }).format(dt);
+      }catch{
+        return dt.toLocaleString();
+      }
+    }
+
+    function getAskUrl(){
+      // QR má vést na stejnou stránku + ?ask=1
+      // U file:// může být origin "null", proto bereme href bez query/hash.
+      const href = window.location.href;
+      const base = href.split("#")[0].split("?")[0];
+      return base + "?ask=1";
+    }
+
+    function hasAskIntent(){
+      const url = new URL(window.location.href);
+      return url.searchParams.get("ask") === "1" || window.location.hash === "#ask";
+    }
+
+    function setHashAsk(open){
+      // Volitelně: pro sdílení stavu modálu bez reloadu
+      if(open){
+        history.replaceState(null, "", "#ask");
+      }else{
+        // odstraň hash, ale zachovej query
+        const url = new URL(window.location.href);
+        url.hash = "";
+        history.replaceState(null, "", url.toString());
+      }
+    }
+
+    function debounce(fn, ms){
+      let t;
+      return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), ms);
+      };
+    }
+
+    async function copyToClipboard(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        toast("Odkaz zkopírován do schránky.");
+      }catch{
+        // Fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        toast("Odkaz zkopírován (fallback).");
+      }
+    }
+
+    // Minimal toast (pragmatické MVP)
+    let toastTimer = null;
+    function toast(msg){
+      let el = $("#toast");
+      if(!el){
+        el = document.createElement("div");
+        el.id = "toast";
+        el.style.position = "fixed";
+        el.style.left = "50%";
+        el.style.bottom = "18px";
+        el.style.transform = "translateX(-50%)";
+        el.style.background = "rgba(11,15,20,.9)";
+        el.style.color = "white";
+        el.style.padding = "10px 12px";
+        el.style.borderRadius = "999px";
+        el.style.fontWeight = "700";
+        el.style.fontSize = "13px";
+        el.style.boxShadow = "0 10px 30px rgba(11,15,20,.25)";
+        el.style.zIndex = "100";
+        document.body.appendChild(el);
+      }
+      el.textContent = msg; // safe
+      el.style.opacity = "1";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2000);
+    }
+
+    // ---------- Data layer (LocalStorage) ----------
+    class LocalStorageData {
+      constructor(){
+        this.KEY_Q = "v2role.questions.v1";
+        this.KEY_L = "v2role.likes.v1";
+      }
+
+      /** @returns {Array<{id:string,text:string,name:string,createdAt:number,likes:number}>} */
+      listQuestions(){
+        const raw = localStorage.getItem(this.KEY_Q);
+        if(!raw) return [];
+        try{
+          const parsed = JSON.parse(raw);
+          if(Array.isArray(parsed)) return parsed;
+          return [];
+        }catch{
+          return [];
+        }
+      }
+
+      saveQuestions(items){
+        localStorage.setItem(this.KEY_Q, JSON.stringify(items));
+      }
+
+      /** Likes per zařízení (set of question IDs) */
+      getLikedSet(){
+        const raw = localStorage.getItem(this.KEY_L);
+        if(!raw) return new Set();
+        try{
+          const parsed = JSON.parse(raw);
+          if(Array.isArray(parsed)) return new Set(parsed);
+          return new Set();
+        }catch{
+          return new Set();
+        }
+      }
+
+      saveLikedSet(set){
+        localStorage.setItem(this.KEY_L, JSON.stringify(Array.from(set)));
+      }
+
+      addQuestion({text, name}){
+        const items = this.listQuestions();
+        const q = {
+          id: makeId(),
+          text,
+          name: name || "", // prázdné => UI ukáže "anonymně"
+          createdAt: Date.now(),
+          likes: 0
+        };
+        items.push(q);
+        this.saveQuestions(items);
+        return q;
+      }
+
+      /**
+       * Like variant A: jeden like na zařízení, bez odlike.
+       * Pokud už liked, nic nemění a vrací false.
+       */
+      likeOnce(questionId){
+        const liked = this.getLikedSet();
+        if(liked.has(questionId)) return { ok:false, reason:"already-liked" };
+
+        const items = this.listQuestions();
+        const idx = items.findIndex(q => q.id === questionId);
+        if(idx === -1) return { ok:false, reason:"not-found" };
+
+        items[idx].likes = (items[idx].likes || 0) + 1;
+        this.saveQuestions(items);
+
+        liked.add(questionId);
+        this.saveLikedSet(liked);
+        return { ok:true };
+      }
+
+      resetAll(){
+        localStorage.removeItem(this.KEY_Q);
+        localStorage.removeItem(this.KEY_L);
+      }
+    }
+
+    // TODO (Firebase): vytvořte třídu FirebaseData se stejnými metodami:
+    // listQuestions(), addQuestion(), likeOnce(), getLikedSet() (nebo ekvivalent),
+    // a vyměňte `data = new LocalStorageData()` za `data = new FirebaseData()`.
+
+    const data = new LocalStorageData();
+
+    // ---------- State ----------
+    const state = {
+      query: "",
+      questions: [],
+      liked: new Set(),
+    };
+
+    // ---------- DOM refs ----------
+    const cardsEl = $("#cards");
+    const emptyEl = $("#emptyState");
+    const countLabelEl = $("#countLabel");
+    const searchInput = $("#searchInput");
+
+    const askBtn = $("#askBtn");
+    const overlay = $("#modalOverlay");
+    const closeModalBtn = $("#closeModalBtn");
+    const cancelBtn = $("#cancelBtn");
+    const form = $("#askForm");
+    const qTextEl = $("#qText");
+    const qNameEl = $("#qName");
+    const qErrEl = $("#qError");
+
+    const menuBtn = $("#menuBtn");
+    const menuEl = $("#menu");
+    const resetBtn = $("#resetBtn");
+    const copyLinkBtn = $("#copyLinkBtn");
+
+    // ---------- Render ----------
+    function getFilteredSortedQuestions(){
+      const q = safeTrim(state.query).toLowerCase();
+
+      let items = state.questions.slice();
+
+      if(q){
+        items = items.filter(it => {
+          const text = (it.text || "").toLowerCase();
+          const name = (it.name || "").toLowerCase();
+          return text.includes(q) || name.includes(q);
+        });
+      }
+
+      // Řazení: primárně likes desc, sekundárně createdAt desc (novější výš)
+      items.sort((a,b) => {
+        const la = a.likes || 0;
+        const lb = b.likes || 0;
+        if(lb !== la) return lb - la;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      return items;
+    }
+
+    function render(){
+      const items = getFilteredSortedQuestions();
+      cardsEl.innerHTML = ""; // safe: sem nejde user input jako HTML; karty vytváříme níže přes textContent
+
+      countLabelEl.textContent =
+        `${items.length} / ${state.questions.length} dotazů` + (state.query ? " (filtrováno)" : "");
+
+      if(items.length === 0){
+        emptyEl.style.display = "block";
+      }else{
+        emptyEl.style.display = "none";
+      }
+
+      for(const it of items){
+        cardsEl.appendChild(renderCard(it));
+      }
+
+      // re-initialize Lucide icons after DOM changes
+      if(window.lucide?.createIcons) lucide.createIcons();
+    }
+
+    function renderCard(it){
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.id = it.id;
+
+      const top = document.createElement("div");
+      top.className = "cardTop";
+
+      const left = document.createElement("div");
+      left.style.minWidth = "0";
+
+      const p = document.createElement("p");
+      p.className = "qText";
+      // bezpečně: žádné innerHTML
+      p.textContent = safeTrim(it.text);
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+
+      const nameChip = document.createElement("span");
+      nameChip.className = "chip";
+      const nameIcon = document.createElement("i");
+      nameIcon.setAttribute("data-lucide", "user");
+      nameIcon.setAttribute("aria-hidden", "true");
+      const nameText = document.createElement("span");
+      nameText.textContent = safeTrim(it.name) || "anonymně";
+      nameChip.appendChild(nameIcon);
+      nameChip.appendChild(nameText);
+
+      const timeChip = document.createElement("span");
+      timeChip.className = "chip";
+      const timeIcon = document.createElement("i");
+      timeIcon.setAttribute("data-lucide", "clock-3");
+      timeIcon.setAttribute("aria-hidden", "true");
+      const timeText = document.createElement("span");
+      timeText.textContent = formatDate(it.createdAt);
+      timeChip.appendChild(timeIcon);
+      timeChip.appendChild(timeText);
+
+      meta.appendChild(nameChip);
+      meta.appendChild(timeChip);
+
+      left.appendChild(p);
+      left.appendChild(meta);
+
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = "likeBtn";
+      likeBtn.setAttribute("aria-label", "Dát like");
+      const liked = state.liked.has(it.id);
+
+      // Varianta A: po like už nejde znovu kliknout (doporučeno)
+      if(liked) likeBtn.disabled = true;
+
+      const heart = document.createElement("i");
+      heart.setAttribute("data-lucide", "heart");
+      heart.setAttribute("aria-hidden", "true");
+
+      const count = document.createElement("span");
+      count.className = "likeCount";
+      count.textContent = String(it.likes || 0);
+
+      likeBtn.appendChild(heart);
+      likeBtn.appendChild(document.createTextNode(" "));
+      likeBtn.appendChild(count);
+
+      likeBtn.addEventListener("click", () => {
+        const res = data.likeOnce(it.id);
+        if(!res.ok){
+          if(res.reason === "already-liked") toast("Už máš olajkováno 👍");
+          return;
+        }
+        // refresh state from storage (pragmatické, jednoduché)
+        syncFromData();
+        toast("Like přidán ♥");
+      });
+
+      top.appendChild(left);
+      top.appendChild(likeBtn);
+
+      card.appendChild(top);
+      return card;
+    }
+
+    // ---------- Sync ----------
+    function syncFromData(){
+      state.questions = data.listQuestions();
+      state.liked = data.getLikedSet();
+      render();
+    }
+
+    // ---------- Modal controls ----------
+    function openModal(){
+      overlay.classList.add("open");
+      qErrEl.classList.remove("show");
+      qTextEl.focus();
+      setHashAsk(true);
+      // prevent background scrolling
+      document.documentElement.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal(){
+      overlay.classList.remove("open");
+      qErrEl.classList.remove("show");
+      form.reset();
+      setHashAsk(false);
+      document.documentElement.style.overflow = "";
+      document.body.style.overflow = "";
+    }
+
+    function validateForm(){
+      const text = safeTrim(qTextEl.value);
+      const ok = text.length > 0;
+      qErrEl.classList.toggle("show", !ok);
+      return ok;
+    }
+
+    // ---------- Menu ----------
+    function toggleMenu(open){
+      const next = (open !== undefined) ? open : !menuEl.classList.contains("open");
+      menuEl.classList.toggle("open", next);
+      menuBtn.setAttribute("aria-expanded", String(next));
+    }
+
+    function closeMenu(){
+      toggleMenu(false);
+    }
+
+    // close menu on outside click
+    document.addEventListener("click", (e) => {
+      if(menuEl.classList.contains("open")){
+        const within = menuEl.contains(e.target) || menuBtn.contains(e.target);
+        if(!within) closeMenu();
+      }
+    });
+
+    // ---------- QR ----------
+    function renderQR(){
+      const url = getAskUrl();
+      $("#askUrl").textContent = url;
+
+      const holder = $("#qrcode");
+      holder.innerHTML = ""; // safe (no user input)
+      // Use qrcode library to generate into canvas
+      const canvas = document.createElement("canvas");
+      holder.appendChild(canvas);
+
+      // High error correction helps on projectors / printed codes
+      QRCode.toCanvas(canvas, url, {
+        errorCorrectionLevel: "M",
+        margin: 1,
+        width: 240,
+        color: {
+          dark: "#0b0f14",
+          light: "#ffffff"
+        }
+      }, (err) => {
+        if(err){
+          holder.textContent = "QR se nepodařilo vygenerovat.";
+          console.error(err);
+        }
+      });
+    }
+
+    // ---------- Events ----------
+    askBtn.addEventListener("click", openModal);
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelBtn.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", (e) => {
+      // klik mimo dialog zavře
+      if(e.target === overlay) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if(e.key === "Escape" && overlay.classList.contains("open")){
+        closeModal();
+      }
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if(!validateForm()) return;
+
+      const text = safeTrim(qTextEl.value);
+      const name = safeTrim(qNameEl.value);
+
+      data.addQuestion({ text, name });
+      syncFromData();
+      closeModal();
+      toast("Dotaz uložen ✅");
+    });
+
+    // Search filter
+    searchInput.addEventListener("input", debounce(() => {
+      state.query = searchInput.value;
+      render();
+    }, 80));
+
+    // Menu
+    menuBtn.addEventListener("click", () => toggleMenu());
+    copyLinkBtn.addEventListener("click", async () => {
+      closeMenu();
+      await copyToClipboard(getAskUrl());
+    });
+    resetBtn.addEventListener("click", () => {
+      closeMenu();
+      const ok = confirm("Opravdu smazat všechny dotazy a lajky z tohoto zařízení? (localStorage)");
+      if(!ok) return;
+      data.resetAll();
+      syncFromData();
+      toast("Data smazána.");
+    });
+
+    // ---------- Init ----------
+    function init(){
+      // initial icons
+      if(window.lucide?.createIcons) lucide.createIcons();
+
+      renderQR();
+      syncFromData();
+
+      // Auto-open modal when ?ask=1 or #ask
+      if(hasAskIntent()){
+        // malý timeout, ať se stránka stihne vykreslit
+        setTimeout(openModal, 50);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
